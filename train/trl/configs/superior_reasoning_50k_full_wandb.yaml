@@ -1,0 +1,75 @@
+# 50k full fine-tune run with pre-tokenized data and W&B logging.
+# Uses model gradient checkpointing to fit no-LoRA full fine-tuning at 32k context.
+# Build tokenized data first:
+#   python train/trl/prepare_dataset.py --config train/trl/configs/superior_reasoning_50k_full_wandb.yaml
+# Validate training plumbing without launching training:
+#   python train/trl/train.py --config train/trl/configs/superior_reasoning_50k_full_wandb.yaml --dry-run
+# Launch training separately when ready:
+#   accelerate launch --config_file train/trl/fsdp_config.yaml --num_processes 2 train/trl/train.py --config train/trl/configs/superior_reasoning_50k_full_wandb.yaml
+
+run:
+  name: superior-reasoning-50k-full-wandb-tokenized-gc
+  output_dir: runs/superior-reasoning-50k-full-wandb-tokenized-gc/model
+  logging_dir: runs/superior-reasoning-50k-full-wandb-tokenized-gc/logs
+  seed: 42
+model:
+  name_or_path: Qwen/Qwen3-4B-Base
+  tokenizer_name_or_path: null
+  trust_remote_code: true
+  attn_implementation: sdpa
+  dtype: bfloat16
+data:
+  processor: superior_reasoning
+  dataset_name: Alibaba-Apsara/Superior-Reasoning-SFT-gpt-oss-120b
+  config: stage1
+  split: train
+  data_path: data/Superior-Reasoning-SFT-gpt-oss-120b.jsonl
+  cache_dir: data/cache
+  max_samples: 50000
+  num_proc: 4
+  validation_size: 0
+  validation_seed: 42
+  use_tokenized: true
+  tokenized_path: data/cache/superior_reasoning_50k_full_32k
+training:
+  max_seq_length: 32768
+  packing: false
+  per_device_train_batch_size: 1
+  global_batch_size: 128
+  gradient_accumulation_steps: null
+  num_train_epochs: 5.0
+  max_steps: null
+  learning_rate: 4e-5
+  warmup_ratio: 0.03
+  save_steps: 500
+  logging_steps: 1
+  save_total_limit: 2
+  bf16: true
+  gradient_checkpointing: true
+  dataloader_num_workers: 4
+  report_to: wandb
+  lr_scheduler_type: cosine
+  optim: adamw_torch_fused
+  loss_type: chunked_nll
+  use_liger: false
+  activation_offloading: false
+  resume_from_checkpoint: null
+lora:
+  enabled: false
+  r: 64
+  alpha: 128
+  dropout: 0.05
+  target_modules:
+  - q_proj
+  - k_proj
+  - v_proj
+  - o_proj
+  - gate_proj
+  - up_proj
+  - down_proj
+  merge_after_train: false
+export:
+  enabled: false
+  merged_output_dir: runs/superior-reasoning-50k-full-wandb-tokenized-gc/merged-disabled
+  max_shard_size: 5GB
+  safe_merge: true

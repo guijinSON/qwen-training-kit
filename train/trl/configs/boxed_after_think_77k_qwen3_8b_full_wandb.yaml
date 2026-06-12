@@ -1,0 +1,75 @@
+# 77.2k boxed-after-think Qwen3-8B full fine-tune run with pre-tokenized data and W&B logging.
+# Source data: /mnt/ddn/prod-runs/gson/qwen3_reasoning_inspection/filtered/boxed_after_think.jsonl
+# Build tokenized data first:
+#   python train/trl/prepare_dataset.py --config train/trl/configs/boxed_after_think_77k_qwen3_8b_full_wandb.yaml
+# Validate training plumbing without launching training:
+#   accelerate launch --config_file train/trl/fsdp_config.yaml --num_processes 4 train/trl/train.py --config train/trl/configs/boxed_after_think_77k_qwen3_8b_full_wandb.yaml --dry-run
+# Launch training separately when ready:
+#   accelerate launch --config_file train/trl/fsdp_config.yaml --num_processes 4 train/trl/train.py --config train/trl/configs/boxed_after_think_77k_qwen3_8b_full_wandb.yaml
+
+run:
+  name: boxed-after-think-77k-qwen3-8b-full-wandb-gc
+  output_dir: runs/boxed-after-think-77k-qwen3-8b-full-wandb-gc/model
+  logging_dir: runs/boxed-after-think-77k-qwen3-8b-full-wandb-gc/logs
+  seed: 42
+model:
+  name_or_path: Qwen/Qwen3-8B-Base
+  tokenizer_name_or_path: null
+  trust_remote_code: true
+  attn_implementation: sdpa
+  dtype: bfloat16
+data:
+  processor: boxed_after_think
+  dataset_name: pi-research/qwen3-30b-a3b-reasoning-boxed-after-think-local
+  config: null
+  split: train
+  data_path: /mnt/ddn/prod-runs/gson/qwen3_reasoning_inspection/filtered/boxed_after_think.jsonl
+  cache_dir: data/cache
+  max_samples: 77200
+  num_proc: 4
+  validation_size: 0
+  validation_seed: 42
+  use_tokenized: true
+  tokenized_path: data/cache/boxed_after_think_77200_qwen3_8b_32k
+training:
+  max_seq_length: 32768
+  packing: false
+  per_device_train_batch_size: 1
+  global_batch_size: 128
+  gradient_accumulation_steps: null
+  num_train_epochs: 5.0
+  max_steps: null
+  learning_rate: 4e-5
+  warmup_ratio: 0.03
+  save_steps: 500
+  logging_steps: 1
+  save_total_limit: 2
+  bf16: true
+  gradient_checkpointing: true
+  dataloader_num_workers: 4
+  report_to: wandb
+  lr_scheduler_type: cosine
+  optim: adamw_torch_fused
+  loss_type: chunked_nll
+  use_liger: false
+  activation_offloading: false
+  resume_from_checkpoint: null
+lora:
+  enabled: false
+  r: 64
+  alpha: 128
+  dropout: 0.05
+  target_modules:
+  - q_proj
+  - k_proj
+  - v_proj
+  - o_proj
+  - gate_proj
+  - up_proj
+  - down_proj
+  merge_after_train: false
+export:
+  enabled: false
+  merged_output_dir: runs/boxed-after-think-77k-qwen3-8b-full-wandb-gc/merged-disabled
+  max_shard_size: 5GB
+  safe_merge: true

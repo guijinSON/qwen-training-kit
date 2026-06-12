@@ -1,0 +1,76 @@
+# YAML-driven TRL SFT run for naive distillation from Superior-Reasoning teacher traces.
+# Run with:
+#   python train/trl/train.py --config train/trl/configs/superior_reasoning_5k_lora.yaml --dry-run
+#   accelerate launch --config_file train/trl/fsdp_config.yaml --num_processes 2 train/trl/train.py --config train/trl/configs/superior_reasoning_5k_lora.yaml
+
+run:
+  name: superior-reasoning-5k-lora
+  output_dir: runs/superior-reasoning-5k-lora/adapter
+  logging_dir: runs/superior-reasoning-5k-lora/logs
+  seed: 42
+
+model:
+  name_or_path: Qwen/Qwen3-4B-Base
+  tokenizer_name_or_path: null
+  trust_remote_code: true
+  attn_implementation: sdpa
+  dtype: bfloat16
+
+data:
+  processor: superior_reasoning
+  dataset_name: Alibaba-Apsara/Superior-Reasoning-SFT-gpt-oss-120b
+  config: stage1
+  split: train
+  # data/download.ipynb writes this local JSONL. If absent, the processor falls back to HF load_dataset.
+  data_path: data/Superior-Reasoning-SFT-gpt-oss-120b.jsonl
+  cache_dir: data/cache
+  max_samples: 5000
+  num_proc: 4
+  validation_size: 0
+  validation_seed: 42
+
+training:
+  max_seq_length: 32768
+  packing: false
+  per_device_train_batch_size: 2
+  global_batch_size: 32
+  gradient_accumulation_steps: null
+  num_train_epochs: 5.0
+  max_steps: null
+  learning_rate: null
+  warmup_ratio: 0.03
+  save_steps: 500
+  logging_steps: 1
+  save_total_limit: 2
+  bf16: true
+  gradient_checkpointing: false
+  dataloader_num_workers: 4
+  report_to: none
+  lr_scheduler_type: cosine
+  optim: adamw_torch_fused
+  loss_type: chunked_nll
+  use_liger: false
+  activation_offloading: false
+  resume_from_checkpoint: null
+
+lora:
+  enabled: true
+  r: 64
+  alpha: 128
+  dropout: 0.05
+  target_modules:
+    - q_proj
+    - k_proj
+    - v_proj
+    - o_proj
+    - gate_proj
+    - up_proj
+    - down_proj
+  # If true, train.py automatically merges the adapter into the base model after training.
+  merge_after_train: true
+
+export:
+  enabled: true
+  merged_output_dir: runs/superior-reasoning-5k-lora/merged
+  max_shard_size: 5GB
+  safe_merge: true
