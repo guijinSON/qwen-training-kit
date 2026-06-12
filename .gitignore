@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environments and secrets
+.venv/
+venv/
+env/
+.env
+.env.*
+*.pem
+*.key
+*kubeconfig*.yaml
+credentials*.json
+
+# ML/runtime artifacts
+runs/
+outputs/
+checkpoints/
+wandb/
+mlruns/
+logs/
+*.log
+*.pt
+*.pth
+*.safetensors
+*.bin
+*.ckpt
+*.csv
+*.jsonl
+
+# Caches/data
+.cache/
+hf_cache/
+.cache_huggingface/
+data/cache/
+datasets/
+*.parquet
+
+# Notebooks
+.ipynb_checkpoints/

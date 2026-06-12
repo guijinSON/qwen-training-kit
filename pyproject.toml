@@ -1,0 +1,18 @@
+[project]
+name = "qwen-training-kit"
+version = "0.1.0"
+description = "Standalone TRL/FSDP training utilities for Qwen fine-tuning"
+requires-python = ">=3.11"
+dependencies = [
+  "torch",
+  "transformers",
+  "datasets",
+  "trl",
+  "accelerate",
+  "peft",
+  "pyyaml",
+  "wandb",
+]
+
+[tool.setuptools]
+packages = []
